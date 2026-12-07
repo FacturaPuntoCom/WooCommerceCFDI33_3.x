@@ -68,6 +68,7 @@ class FacturaConfig {
     static function migrateLegacyConf(){
         $config = array();
         $legacyFile = dirname(__FILE__) . '/facturacom.conf';
+        $files = array(dirname(__FILE__) . '/logs/apilog.txt', dirname(__FILE__) . '/logs/errorlog.txt');
 
         if (is_readable($legacyFile)) {
             $configVars = explode("\n", (string) file_get_contents($legacyFile));
@@ -75,12 +76,14 @@ class FacturaConfig {
                 $config[$field] = isset($configVars[$index]) ? (string) ApiHelper::strDecode($configVars[$index]) : '';
             }
             update_option(self::OPTION_NAME, $config, false);
-            if (get_option(self::OPTION_NAME) !== $config) {
-                return $config;
+            if (get_option(self::OPTION_NAME) === $config) {
+                $files[] = $legacyFile;
             }
+        } else {
+            $files[] = $legacyFile;
         }
 
-        foreach (array($legacyFile, dirname(__FILE__) . '/logs/apilog.txt', dirname(__FILE__) . '/logs/errorlog.txt') as $file) {
+        foreach ($files as $file) {
             if (file_exists($file) && !@unlink($file)) {
                 @file_put_contents($file, '');
             }
