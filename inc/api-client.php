@@ -91,6 +91,9 @@ class WrapperApi{
         if (!file_exists($dir . '/index.php')) {
             @file_put_contents($dir . '/index.php', "<?php // Silence is golden.\n");
         }
+        if (!file_exists($dir . '/index.html')) {
+            @file_put_contents($dir . '/index.html', '');
+        }
 
         return $dir . '/apilog-' . substr(wp_hash('facturacom_apilog'), 0, 16) . '.txt';
     }
