@@ -50,6 +50,7 @@ jQuery(document).ready( function($) {
         var type = jQuery(this).attr('data-type');
         var data = {
           action : 'download_file',
+          nonce  : myAjax.nonce,
           uid    : uid,
           type   : type,
         };
@@ -87,6 +88,7 @@ jQuery(document).ready( function($) {
         var invoiceId = jQuery(this).attr('data-uid');
         var data = {
           action : 'send_invoice',
+          nonce  : myAjax.nonce,
           uid    : invoiceId
         };
     
@@ -122,6 +124,7 @@ jQuery(document).ready( function($) {
       form_data = $('#facturacom_settings').serializeArray();
       data = {
         action      : 'save_config',
+          nonce  : myAjax.nonce,
         api_mode    : form_data[0].value,
         apikey      : form_data[1].value,
         apisecret   : form_data[2].value,
@@ -231,6 +234,7 @@ jQuery(document).ready( function($) {
 
     var data = {
       action : 'cancel_invoice',
+          nonce  : myAjax.nonce,
       uid    : invoiceId,
       motivo,
       folioSustituto
@@ -834,6 +838,7 @@ jQuery(document).ready( function($) {
   function downloadFile(uid, type) {
     var data = {
       action : 'download_file',
+          nonce  : myAjax.nonce,
       uid    : uid,
       type   : type,
     };

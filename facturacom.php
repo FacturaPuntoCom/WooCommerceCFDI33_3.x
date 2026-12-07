@@ -3,7 +3,7 @@
 * Plugin name: Factura punto com para woocommerce
 * Plugin URI: http://factura.com
 * Description: Conecta tu tienda de woocommerce para que tus clientes puedan facturar todos los pedidos.
-* Version: 1.8.8
+* Version: 1.8.9
 * Author: Factura.com
 */
 
@@ -65,7 +65,11 @@ function facturacom_scripts() {
   wp_register_script( "bootstrap_script", '//netdna.bootstrapcdn.com/bootstrap/3.1.1/js/bootstrap.min.js', array('jquery') );
   wp_register_script( "bootbox_script", FACTURACOM__PLUGIN_URL . 'assets/bootbox.js', array('jquery') );
   wp_register_script( "facturacom_script", FACTURACOM__PLUGIN_URL . 'assets/facturacom.js', array('jquery') );
-  wp_localize_script( 'facturacom_script', 'myAjax', array( 'ajaxurl' => admin_url( 'admin-ajax.php' )));
+  $ajax_vars = array( 'ajaxurl' => admin_url( 'admin-ajax.php' ) );
+  if ( is_admin() && current_user_can( 'manage_woocommerce' ) ) {
+    $ajax_vars['nonce'] = wp_create_nonce( 'facturacom_admin' );
+  }
+  wp_localize_script( 'facturacom_script', 'myAjax', $ajax_vars );
   wp_enqueue_script( 'jquery' );
   wp_enqueue_script( 'data_tables_script' );
   wp_enqueue_script( 'bootstrap_script' );
@@ -508,8 +512,16 @@ function styles_factura_enqueuer(){
   wp_enqueue_style( 'factura-com-style' );
 }
 
+// Acciones administrativas: solo usuarios con permiso de gestionar WooCommerce y nonce válido.
+function facturacom_verify_admin_ajax(){
+  if ( ! current_user_can( 'manage_woocommerce' ) || ! check_ajax_referer( 'facturacom_admin', 'nonce', false ) ) {
+    wp_send_json( array( 'success' => false, 'message' => 'No tienes permisos para realizar esta acción.' ), 403 );
+  }
+}
+
 add_action( 'wp_ajax_send_invoice', 'send_invoice' );
 function send_invoice(){
+  facturacom_verify_admin_ajax();
   $invoiceUid = $_POST['uid'];
 
   $sentMessage = FacturaWrapper::sendInvoiceEmail($invoiceUid);
@@ -521,6 +533,7 @@ function send_invoice(){
 add_action( 'wp_ajax_cancel_invoice', 'cancel_invoice' );
 
 function cancel_invoice(){
+  facturacom_verify_admin_ajax();
   $invoiceUid = $_POST['uid'];
   $motivo = $_POST['motivo'];
   $folioSustituto = $_POST['folioSustituto'];
@@ -533,6 +546,7 @@ function cancel_invoice(){
 
 add_action( 'wp_ajax_save_config', 'save_config_callback' );
 function save_config_callback() {
+  facturacom_verify_admin_ajax();
   global $wpdb;
 
   $apiUrl = ($_POST['api_mode'] == 'sandbox') ? FACTURACOM__APIURLDEV : FACTURACOM__APIURL;
@@ -713,6 +727,7 @@ function generate_invoice_callback(){
 
 add_action( 'wp_ajax_download_file', 'download_file_callback' );
 function download_file_callback(){
+  facturacom_verify_admin_ajax();
 
   $data = array(
       'uid' => $_POST['uid'],
