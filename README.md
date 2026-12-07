@@ -20,6 +20,7 @@ Reportes de historial de facturas y pedidos pendientes de facturar.
 - Se protegen las acciones administrativas (guardar configuración, cancelar, enviar y descargar facturas): ahora requieren el permiso `manage_woocommerce` y un nonce válido.
 - La configuración (llaves de API) se guarda en la base de datos de WordPress en lugar de `inc/facturacom.conf`. Al actualizar se migra automáticamente y se elimina el archivo anterior junto con los logs de `inc/logs/`.
 - Los logs ya no incluyen las llaves de API y se guardan en `wp-content/uploads/facturacom-logs/` con acceso web bloqueado.
+- Al cancelar desde el historial se cancela la factura de la fila seleccionada (antes se tomaba siempre la primera de la tabla) y la página se recarga para mostrar el nuevo estado.
 
 ## Feature 19/06/2026
 

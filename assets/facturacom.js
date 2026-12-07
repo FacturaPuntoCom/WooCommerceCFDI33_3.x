@@ -2,6 +2,8 @@
 
 jQuery(document).ready( function($) {
 
+  let cancelInvoiceUid = '';
+
   const table = $('#invoicesTable').DataTable({
     "aoColumnDefs": [
       { 'bSortable': false, 'aTargets': [ 6,7,8 ] }
@@ -33,6 +35,7 @@ jQuery(document).ready( function($) {
     drawCallback: function(settings){
 
       $('.cancel_invoice').unbind().on('click', function(e){
+        cancelInvoiceUid = $(this).attr('data-uid');
         $('#motivo').val('01');
         $('#uid').val('');
         $('#grupoUID').show();  
@@ -227,7 +230,7 @@ jQuery(document).ready( function($) {
       return;
     }
 
-    let invoiceId = $('.cancel_invoice').attr('data-uid');
+    let invoiceId = cancelInvoiceUid;
 
     $('.remodal .cancelacion').hide();
     $('.remodal .cancelando').show();
@@ -243,6 +246,9 @@ jQuery(document).ready( function($) {
     $.post(myAjax.ajaxurl, data, function(response){
       if(response.response == 'success'){
         $('#message-response-one').text(response.message);
+        $('[data-remodal-id=modalCancelacion]').one('closed', function(){
+          location.reload();
+        });
       } else{
         $('#message-response-one').text(response.message);
       }
