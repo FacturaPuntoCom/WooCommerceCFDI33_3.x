@@ -513,6 +513,23 @@ function styles_factura_enqueuer(){
 }
 
 // Acciones administrativas: solo usuarios con permiso de gestionar WooCommerce y nonce válido.
+function facturacom_allow_download($uid){
+  if ( empty( $uid ) || ! is_scalar( $uid ) ) {
+    return;
+  }
+  if ( session_status() !== PHP_SESSION_ACTIVE ) {
+    @session_start();
+  }
+  $_SESSION['facturacom_uids'][] = (string) $uid;
+}
+
+function facturacom_can_download($uid){
+  if ( session_status() !== PHP_SESSION_ACTIVE ) {
+    @session_start();
+  }
+  return isset( $_SESSION['facturacom_uids'] ) && in_array( (string) $uid, (array) $_SESSION['facturacom_uids'], true );
+}
+
 function facturacom_verify_admin_ajax(){
   if ( ! current_user_can( 'manage_woocommerce' ) || ! check_ajax_referer( 'facturacom_admin', 'nonce', false ) ) {
     wp_send_json( array( 'success' => false, 'message' => 'No tienes permisos para realizar esta acción.' ), 403 );
@@ -600,6 +617,9 @@ function step_one_callback(){
     $validate = FacturaWrapper::validateOrder($orderData, $orderEmail, $customerRfc);
     // var_dump($validate);
     if($validate['Error'] == true){
+      if(isset($validate['Meta']['uid'])){
+        facturacom_allow_download($validate['Meta']['uid']);
+      }
       $response = array(
         'success' => false,
         'message' => $validate['Message'],
@@ -710,6 +730,9 @@ function generate_invoice_callback(){
   
   if(!is_null($invoice)){
     if($invoice->response == "success"){
+      if(isset($invoice->invoice_uid)){
+        facturacom_allow_download($invoice->invoice_uid);
+      }
       //delete sessions
       unset($_SESSION['customer']);
       unset($_SESSION['order']);
@@ -726,8 +749,11 @@ function generate_invoice_callback(){
 }
 
 add_action( 'wp_ajax_download_file', 'download_file_callback' );
+add_action( 'wp_ajax_nopriv_download_file', 'download_file_callback' );
 function download_file_callback(){
-  facturacom_verify_admin_ajax();
+  if ( ! isset( $_POST['uid'] ) || ! facturacom_can_download( $_POST['uid'] ) ) {
+    facturacom_verify_admin_ajax();
+  }
 
   $data = array(
       'uid' => $_POST['uid'],
