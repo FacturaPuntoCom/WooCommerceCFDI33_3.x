@@ -75,6 +75,9 @@ class FacturaConfig {
                 $config[$field] = isset($configVars[$index]) ? (string) ApiHelper::strDecode($configVars[$index]) : '';
             }
             update_option(self::OPTION_NAME, $config, false);
+            if (get_option(self::OPTION_NAME) !== $config) {
+                return $config;
+            }
         }
 
         foreach (array($legacyFile, dirname(__FILE__) . '/logs/apilog.txt', dirname(__FILE__) . '/logs/errorlog.txt') as $file) {
