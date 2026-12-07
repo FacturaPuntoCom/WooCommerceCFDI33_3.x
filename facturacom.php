@@ -755,6 +755,10 @@ function download_file_callback(){
     facturacom_verify_admin_ajax();
   }
 
+  if ( ! isset( $_POST['type'] ) || ! in_array( $_POST['type'], array( 'pdf', 'xml' ), true ) ) {
+    wp_send_json( array( 'success' => false, 'message' => 'Tipo de archivo no válido.' ), 400 );
+  }
+
   $data = array(
       'uid' => $_POST['uid'],
       'type' => $_POST['type']
