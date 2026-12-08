@@ -613,8 +613,9 @@ function step_one_callback(){
       'message' => 'No existe un pedido con este número.'
     );
   }else{
-    $orderEmail = trim($_POST['email']);
-    $validate = FacturaWrapper::validateOrder($orderData, $orderEmail, $customerRfc);
+    $orderEmail = isset($_POST['email']) ? trim($_POST['email']) : '';
+    $orderTotal = isset($_POST['total']) ? trim($_POST['total']) : '';
+    $validate = FacturaWrapper::validateOrder($orderData, $orderEmail, $customerRfc, $orderTotal);
     // var_dump($validate);
     if($validate['Error'] == true){
       if(isset($validate['Meta']['uid'])){

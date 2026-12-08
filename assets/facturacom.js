@@ -737,6 +737,8 @@ jQuery(document).ready( function($) {
       var rfc_item   = $("#f-rfc");
       var order_item = $("#f-num-order");
       var email_item = $("#f-email");
+      var total_item = $("#f-total");
+      var has_email_or_total = email_item.val().length > 0 || total_item.val().length > 0;
 
       if(rfc_item.val().length == 0){
         $("label[for='"+rfc_item.attr('id')+"']").addClass("input_error");
@@ -754,13 +756,15 @@ jQuery(document).ready( function($) {
         order_item.removeClass("input_error");
       }
 
-      if(email_item.val().length == 0){
-        $("label[for='"+email_item.attr('id')+"']").addClass("input_error");
-        email_item.addClass("input_error");
-      }else{
-        $("label[for='"+email_item.attr('id')+"']").removeClass("input_error");
-        email_item.removeClass("input_error");
-      }
+      $.each([email_item, total_item], function(i, item){
+        if(!has_email_or_total){
+          $("label[for='"+item.attr('id')+"']").addClass("input_error");
+          item.addClass("input_error");
+        }else{
+          $("label[for='"+item.attr('id')+"']").removeClass("input_error");
+          item.removeClass("input_error");
+        }
+      });
 
       if(rfc_item.val().length > 13 || rfc_item.val().length < 12){
         $("label[for='"+rfc_item.attr('id')+"']").addClass("input_error");
@@ -774,7 +778,7 @@ jQuery(document).ready( function($) {
       console.log(email_item.val().length > 0);
       */
 
-      if( rfc_item.val().length > 0 && order_item.val().length > 0 && email_item.val().length > 0 ){
+      if( rfc_item.val().length > 0 && order_item.val().length > 0 && has_email_or_total ){
         rfc_item.removeClass("input_error");
         order_item.removeClass("input_error");
         email_item.removeClass("input_error");
@@ -892,7 +896,8 @@ jQuery(document).ready( function($) {
       csrf   : form_data[0].value,
       rfc    : form_data[1].value,
       order  : form_data[2].value,
-      email  : form_data[3].value,
+      email  : $('#f-email').val(),
+      total  : $('#f-total').val(),
     }
 
     $.post(myAjax.ajaxurl, data, function(response) {
