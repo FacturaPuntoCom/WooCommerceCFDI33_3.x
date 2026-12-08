@@ -654,15 +654,20 @@ class FacturaWrapper{
     }
 
     /**
-    * Parse an amount typed by the customer, e.g. "$1,234.50"
+    * Parse an amount typed by the customer, e.g. "$1,234.50" or "1.234,50".
+    * A "." or "," followed by 1-2 trailing digits is the decimal separator;
+    * any other "." or "," is a thousands separator.
     *
     * @param String $amount
     * @return Float|null
     */
     static function parseAmount($amount){
       $amount = str_replace(array('$', ' '), '', trim((string) $amount));
-      $decimal = function_exists('wc_get_price_decimal_separator') ? wc_get_price_decimal_separator() : '.';
-      $amount = $decimal === ',' ? str_replace(array('.', ','), array('', '.'), $amount) : str_replace(',', '', $amount);
+      if(preg_match('/^(.*)[.,](\d{1,2})$/', $amount, $parts)){
+        $amount = str_replace(array('.', ','), '', $parts[1]) . '.' . $parts[2];
+      }else{
+        $amount = str_replace(array('.', ','), '', $amount);
+      }
       if($amount === '' || !is_numeric($amount)){
         return null;
       }
