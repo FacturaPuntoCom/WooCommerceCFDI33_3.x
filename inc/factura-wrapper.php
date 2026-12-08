@@ -661,17 +661,22 @@ class FacturaWrapper{
 
     /**
     * Parse an amount typed by the customer, e.g. "$1,234.50" or "1.234,50".
-    * The last "." or "," may be the decimal separator or a thousands
-    * separator, so both readings are returned.
+    * The last "." or "," is the decimal separator, or also a thousands
+    * separator when 3 digits follow it, so both readings are returned.
     *
     * @param String $amount
     * @return Array of Float, empty when the amount is not valid
     */
     static function parseAmount($amount){
       $amount = str_replace(array('$', ' '), '', trim((string) $amount));
-      $readings = array(str_replace(array('.', ','), '', $amount));
+      $readings = array();
       if(preg_match('/^(.*)[.,](\d+)$/', $amount, $parts)){
         $readings[] = str_replace(array('.', ','), '', $parts[1]) . '.' . $parts[2];
+        if(strlen($parts[2]) === 3){
+          $readings[] = str_replace(array('.', ','), '', $amount);
+        }
+      }else{
+        $readings[] = $amount;
       }
       $candidates = array();
       foreach($readings as $reading){
