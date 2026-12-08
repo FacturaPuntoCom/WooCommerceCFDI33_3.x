@@ -79,8 +79,6 @@ class FacturaConfig {
             if (get_option(self::OPTION_NAME) === $config) {
                 $files[] = $legacyFile;
             }
-        } else {
-            $files[] = $legacyFile;
         }
 
         foreach ($files as $file) {
