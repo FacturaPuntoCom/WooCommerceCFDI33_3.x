@@ -660,7 +660,9 @@ class FacturaWrapper{
     * @return Float|null
     */
     static function parseAmount($amount){
-      $amount = str_replace(array('$', ',', ' '), '', trim((string) $amount));
+      $amount = str_replace(array('$', ' '), '', trim((string) $amount));
+      $decimal = function_exists('wc_get_price_decimal_separator') ? wc_get_price_decimal_separator() : '.';
+      $amount = $decimal === ',' ? str_replace(array('.', ','), array('', '.'), $amount) : str_replace(',', '', $amount);
       if($amount === '' || !is_numeric($amount)){
         return null;
       }
