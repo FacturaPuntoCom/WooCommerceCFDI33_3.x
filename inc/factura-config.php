@@ -76,6 +76,13 @@ class FacturaConfig {
                 $config[$field] = isset($configVars[$index]) ? (string) ApiHelper::strDecode($configVars[$index]) : '';
             }
             update_option(self::OPTION_NAME, $config, false);
+            if (is_multisite()) {
+                foreach (get_sites(array('fields' => 'ids', 'number' => 0)) as $siteId) {
+                    switch_to_blog($siteId);
+                    add_option(self::OPTION_NAME, $config, '', false);
+                    restore_current_blog();
+                }
+            }
             if (get_option(self::OPTION_NAME) === $config) {
                 $files[] = $legacyFile;
             }
