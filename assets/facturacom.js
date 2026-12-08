@@ -2,6 +2,8 @@
 
 jQuery(document).ready( function($) {
 
+  let cancelInvoiceUid = '';
+
   const table = $('#invoicesTable').DataTable({
     "aoColumnDefs": [
       { 'bSortable': false, 'aTargets': [ 6,7,8 ] }
@@ -33,6 +35,7 @@ jQuery(document).ready( function($) {
     drawCallback: function(settings){
 
       $('.cancel_invoice').unbind().on('click', function(e){
+        cancelInvoiceUid = $(this).attr('data-uid');
         $('#motivo').val('01');
         $('#uid').val('');
         $('#grupoUID').show();  
@@ -50,6 +53,7 @@ jQuery(document).ready( function($) {
         var type = jQuery(this).attr('data-type');
         var data = {
           action : 'download_file',
+          nonce  : myAjax.nonce,
           uid    : uid,
           type   : type,
         };
@@ -87,6 +91,7 @@ jQuery(document).ready( function($) {
         var invoiceId = jQuery(this).attr('data-uid');
         var data = {
           action : 'send_invoice',
+          nonce  : myAjax.nonce,
           uid    : invoiceId
         };
     
@@ -122,6 +127,7 @@ jQuery(document).ready( function($) {
       form_data = $('#facturacom_settings').serializeArray();
       data = {
         action      : 'save_config',
+          nonce  : myAjax.nonce,
         api_mode    : form_data[0].value,
         apikey      : form_data[1].value,
         apisecret   : form_data[2].value,
@@ -224,13 +230,14 @@ jQuery(document).ready( function($) {
       return;
     }
 
-    let invoiceId = $('.cancel_invoice').attr('data-uid');
+    let invoiceId = cancelInvoiceUid;
 
     $('.remodal .cancelacion').hide();
     $('.remodal .cancelando').show();
 
     var data = {
       action : 'cancel_invoice',
+          nonce  : myAjax.nonce,
       uid    : invoiceId,
       motivo,
       folioSustituto
@@ -239,6 +246,9 @@ jQuery(document).ready( function($) {
     $.post(myAjax.ajaxurl, data, function(response){
       if(response.response == 'success'){
         $('#message-response-one').text(response.message);
+        $('[data-remodal-id=modalCancelacion]').one('closed', function(){
+          location.reload();
+        });
       } else{
         $('#message-response-one').text(response.message);
       }
@@ -727,6 +737,8 @@ jQuery(document).ready( function($) {
       var rfc_item   = $("#f-rfc");
       var order_item = $("#f-num-order");
       var email_item = $("#f-email");
+      var total_item = $("#f-total");
+      var has_email_or_total = email_item.val().length > 0 || total_item.val().length > 0;
 
       if(rfc_item.val().length == 0){
         $("label[for='"+rfc_item.attr('id')+"']").addClass("input_error");
@@ -744,13 +756,15 @@ jQuery(document).ready( function($) {
         order_item.removeClass("input_error");
       }
 
-      if(email_item.val().length == 0){
-        $("label[for='"+email_item.attr('id')+"']").addClass("input_error");
-        email_item.addClass("input_error");
-      }else{
-        $("label[for='"+email_item.attr('id')+"']").removeClass("input_error");
-        email_item.removeClass("input_error");
-      }
+      $.each([email_item, total_item], function(i, item){
+        if(!has_email_or_total){
+          $("label[for='"+item.attr('id')+"']").addClass("input_error");
+          item.addClass("input_error");
+        }else{
+          $("label[for='"+item.attr('id')+"']").removeClass("input_error");
+          item.removeClass("input_error");
+        }
+      });
 
       if(rfc_item.val().length > 13 || rfc_item.val().length < 12){
         $("label[for='"+rfc_item.attr('id')+"']").addClass("input_error");
@@ -764,7 +778,7 @@ jQuery(document).ready( function($) {
       console.log(email_item.val().length > 0);
       */
 
-      if( rfc_item.val().length > 0 && order_item.val().length > 0 && email_item.val().length > 0 ){
+      if( rfc_item.val().length > 0 && order_item.val().length > 0 && has_email_or_total ){
         rfc_item.removeClass("input_error");
         order_item.removeClass("input_error");
         email_item.removeClass("input_error");
@@ -834,6 +848,7 @@ jQuery(document).ready( function($) {
   function downloadFile(uid, type) {
     var data = {
       action : 'download_file',
+          nonce  : myAjax.nonce,
       uid    : uid,
       type   : type,
     };
@@ -881,7 +896,8 @@ jQuery(document).ready( function($) {
       csrf   : form_data[0].value,
       rfc    : form_data[1].value,
       order  : form_data[2].value,
-      email  : form_data[3].value,
+      email  : $('#f-email').val(),
+      total  : $('#f-total').val(),
     }
 
     $.post(myAjax.ajaxurl, data, function(response) {

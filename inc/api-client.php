@@ -45,36 +45,57 @@ class WrapperApi{
             ));
         }
 
-        //Curl Logs
-        $fp = fopen(dirname(__FILE__) . '/logs/errorlog.txt', 'a')
-                    or die('can not open log file');
-        curl_setopt($ch, CURLOPT_VERBOSE, 1);
-        curl_setopt($ch, CURLOPT_STDERR, $fp);
+        $data = curl_exec($ch);
+        $curlError = curl_error($ch);
+        curl_close($ch);
 
-        try{
-            $data = curl_exec($ch);
-            curl_close($ch);
-        }catch(Exception $e){
-            print('Exception occured: ' . $e->getMessage());
+        //Api Logs (sin llaves de API)
+        $apiLogFile = self::logFile();
+        if ($apiLogFile) {
+            $logRow = '[' . date('d-m-Y H:i:s') . '] api_url: ' . $url
+                            . ' | api_request: ' . $request
+                            . ' | api_params: ' . json_encode($params)
+                            . ' | api_mode: ' . $configEntity['api_mode']
+                            . ($curlError ? ' | curl_error: ' . $curlError : '')
+                            . ' | api_response: ' . $data . "\n";
+            @file_put_contents($apiLogFile, $logRow, FILE_APPEND);
         }
-
-        //Api Logs
-        $apiLogFile = dirname(__FILE__) . '/logs/apilog.txt';
-        $fh = fopen($apiLogFile, 'a')
-                    or die('can not open log file');
-        $logRow = '[' . date('d-m-Y h:s:i') . '] api_url: ' . $url
-                        . ' | api_request: ' . $request
-                        . ' | api_params: ' . json_encode($params)
-                        . ' | config_vars: ' . json_encode($configEntity)
-                        . ' | api_response: ' . $data . "\n";
-        fwrite($fh, $logRow);
-        fclose($fh);
 
         //return array
         if($file_option != null)
           return $data;
           
         return json_decode($data);
+    }
+
+    /**
+     * Log file inside uploads, protected from web access and with a
+     * non-guessable name (for servers that ignore .htaccess, e.g. Nginx).
+     *
+     * @return String|false
+     */
+    static function logFile(){
+        $uploads = wp_upload_dir(null, false);
+        if (empty($uploads['basedir'])) {
+            return false;
+        }
+
+        $dir = trailingslashit($uploads['basedir']) . 'facturacom-logs';
+        if (!is_dir($dir) && !wp_mkdir_p($dir)) {
+            return false;
+        }
+
+        if (!file_exists($dir . '/.htaccess')) {
+            @file_put_contents($dir . '/.htaccess', "Require all denied\nDeny from all\n");
+        }
+        if (!file_exists($dir . '/index.php')) {
+            @file_put_contents($dir . '/index.php', "<?php // Silence is golden.\n");
+        }
+        if (!file_exists($dir . '/index.html')) {
+            @file_put_contents($dir . '/index.html', '');
+        }
+
+        return $dir . '/apilog-' . substr(wp_hash('facturacom_apilog'), 0, 16) . '.txt';
     }
 
 }

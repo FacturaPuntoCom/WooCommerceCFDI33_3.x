@@ -3,7 +3,7 @@
 * Plugin name: Factura punto com para woocommerce
 * Plugin URI: http://factura.com
 * Description: Conecta tu tienda de woocommerce para que tus clientes puedan facturar todos los pedidos.
-* Version: 1.8.8
+* Version: 1.8.9
 * Author: Factura.com
 */
 
@@ -65,7 +65,11 @@ function facturacom_scripts() {
   wp_register_script( "bootstrap_script", '//netdna.bootstrapcdn.com/bootstrap/3.1.1/js/bootstrap.min.js', array('jquery') );
   wp_register_script( "bootbox_script", FACTURACOM__PLUGIN_URL . 'assets/bootbox.js', array('jquery') );
   wp_register_script( "facturacom_script", FACTURACOM__PLUGIN_URL . 'assets/facturacom.js', array('jquery') );
-  wp_localize_script( 'facturacom_script', 'myAjax', array( 'ajaxurl' => admin_url( 'admin-ajax.php' )));
+  $ajax_vars = array( 'ajaxurl' => admin_url( 'admin-ajax.php' ) );
+  if ( is_admin() && current_user_can( 'manage_woocommerce' ) ) {
+    $ajax_vars['nonce'] = wp_create_nonce( 'facturacom_admin' );
+  }
+  wp_localize_script( 'facturacom_script', 'myAjax', $ajax_vars );
   wp_enqueue_script( 'jquery' );
   wp_enqueue_script( 'data_tables_script' );
   wp_enqueue_script( 'bootstrap_script' );
@@ -508,8 +512,33 @@ function styles_factura_enqueuer(){
   wp_enqueue_style( 'factura-com-style' );
 }
 
+// Acciones administrativas: solo usuarios con permiso de gestionar WooCommerce y nonce válido.
+function facturacom_allow_download($uid){
+  if ( empty( $uid ) || ! is_scalar( $uid ) ) {
+    return;
+  }
+  if ( session_status() !== PHP_SESSION_ACTIVE ) {
+    @session_start();
+  }
+  $_SESSION['facturacom_uids'][] = (string) $uid;
+}
+
+function facturacom_can_download($uid){
+  if ( session_status() !== PHP_SESSION_ACTIVE ) {
+    @session_start();
+  }
+  return isset( $_SESSION['facturacom_uids'] ) && in_array( (string) $uid, (array) $_SESSION['facturacom_uids'], true );
+}
+
+function facturacom_verify_admin_ajax(){
+  if ( ! current_user_can( 'manage_woocommerce' ) || ! check_ajax_referer( 'facturacom_admin', 'nonce', false ) ) {
+    wp_send_json( array( 'success' => false, 'message' => 'No tienes permisos para realizar esta acción.' ), 403 );
+  }
+}
+
 add_action( 'wp_ajax_send_invoice', 'send_invoice' );
 function send_invoice(){
+  facturacom_verify_admin_ajax();
   $invoiceUid = $_POST['uid'];
 
   $sentMessage = FacturaWrapper::sendInvoiceEmail($invoiceUid);
@@ -521,6 +550,7 @@ function send_invoice(){
 add_action( 'wp_ajax_cancel_invoice', 'cancel_invoice' );
 
 function cancel_invoice(){
+  facturacom_verify_admin_ajax();
   $invoiceUid = $_POST['uid'];
   $motivo = $_POST['motivo'];
   $folioSustituto = $_POST['folioSustituto'];
@@ -533,6 +563,7 @@ function cancel_invoice(){
 
 add_action( 'wp_ajax_save_config', 'save_config_callback' );
 function save_config_callback() {
+  facturacom_verify_admin_ajax();
   global $wpdb;
 
   $apiUrl = ($_POST['api_mode'] == 'sandbox') ? FACTURACOM__APIURLDEV : FACTURACOM__APIURL;
@@ -582,10 +613,14 @@ function step_one_callback(){
       'message' => 'No existe un pedido con este número.'
     );
   }else{
-    $orderEmail = trim($_POST['email']);
-    $validate = FacturaWrapper::validateOrder($orderData, $orderEmail, $customerRfc);
+    $orderEmail = isset($_POST['email']) ? trim($_POST['email']) : '';
+    $orderTotal = isset($_POST['total']) ? trim($_POST['total']) : '';
+    $validate = FacturaWrapper::validateOrder($orderData, $orderEmail, $customerRfc, $orderTotal);
     // var_dump($validate);
     if($validate['Error'] == true){
+      if(isset($validate['Meta']['uid'])){
+        facturacom_allow_download($validate['Meta']['uid']);
+      }
       $response = array(
         'success' => false,
         'message' => $validate['Message'],
@@ -696,6 +731,9 @@ function generate_invoice_callback(){
   
   if(!is_null($invoice)){
     if($invoice->response == "success"){
+      if(isset($invoice->invoice_uid)){
+        facturacom_allow_download($invoice->invoice_uid);
+      }
       //delete sessions
       unset($_SESSION['customer']);
       unset($_SESSION['order']);
@@ -712,7 +750,15 @@ function generate_invoice_callback(){
 }
 
 add_action( 'wp_ajax_download_file', 'download_file_callback' );
+add_action( 'wp_ajax_nopriv_download_file', 'download_file_callback' );
 function download_file_callback(){
+  if ( ! isset( $_POST['uid'] ) || ! facturacom_can_download( $_POST['uid'] ) ) {
+    facturacom_verify_admin_ajax();
+  }
+
+  if ( ! isset( $_POST['type'] ) || ! in_array( $_POST['type'], array( 'pdf', 'xml' ), true ) ) {
+    wp_send_json( array( 'success' => false, 'message' => 'Tipo de archivo no válido.' ), 400 );
+  }
 
   $data = array(
       'uid' => $_POST['uid'],

@@ -15,6 +15,16 @@ desde el panel de administración.
 de clientes.
 Reportes de historial de facturas y pedidos pendientes de facturar.
 
+## Feature 07/12/2026
+
+- Se protegen las acciones administrativas (guardar configuración, cancelar, enviar y descargar facturas): ahora requieren el permiso `manage_woocommerce` y un nonce válido.
+- La configuración (llaves de API) se guarda en la base de datos de WordPress en lugar de `inc/facturacom.conf`. Al actualizar se migra automáticamente y se elimina el archivo anterior junto con los logs de `inc/logs/`.
+  - **Importante al actualizar desde una versión anterior:** la migración solo funciona si `inc/facturacom.conf` sigue en la carpeta del plugin (actualizar por FTP copiando los archivos encima). Si se actualiza subiendo el ZIP en WordPress, la carpeta se reemplaza y la configuración se pierde, igual que en versiones anteriores; en ese caso hay que volver a capturar las llaves y los ajustes en el panel del plugin.
+- Los logs ya no incluyen las llaves de API y se guardan en `wp-content/uploads/facturacom-logs/` con acceso web bloqueado.
+- Al cancelar desde el historial se cancela la factura de la fila seleccionada (antes se tomaba siempre la primera de la tabla) y la página se recarga para mostrar el nuevo estado.
+- Autofacturación de ventas sin email (por ejemplo, ventas de mostrador de OpenPOS): si el pedido no tiene email registrado, el formulario valida con el total del ticket. Antes un pedido sin email se podía facturar dejando el email vacío. El filtro `facturacom_order_id` permite traducir el número impreso en el ticket al ID del pedido.
+- El plazo de facturación compara año y mes: se permite facturar en el mes del pedido y en el siguiente hasta el día configurado. Antes solo se comparaba el mes, así que se podían facturar pedidos de años anteriores del mismo mes, y desde enero los de diciembre del año anterior.
+
 ## Feature 19/06/2026
 
 - Se añade validación de RFC al consultar orden timbrada.

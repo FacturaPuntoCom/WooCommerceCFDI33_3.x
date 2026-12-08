@@ -43,15 +43,17 @@ class FacturaWrapper{
     </h1>
     </div>
     <div class="step-content">
-    <p class="step-instruction">Ingresa tu RFC, n&uacute;mero de pedido y correo electr&oacute;nico para buscar tu pedido.</p>
+    <p class="step-instruction">Ingresa tu RFC, n&uacute;mero de pedido y correo electr&oacute;nico para buscar tu pedido. Si tu compra fue en tienda y no registraste correo, ingresa el total del ticket.</p>
     <form name="f-step-one-form" id="f-step-one-form" action="<?php echo get_permalink(); ?>" method="post">
     <input type="hidden" name="csrf" value="" />
     <label for="f-rfc" >RFC<span class="requerido">*</span></label>
     <input type="text" class="input-upper f-input" id="f-rfc" name="rfc" value="" placeholder="12 o 13 dígitos" />
     <label for="f-num-order" >N&uacute;m de pedido<span class="requerido">*</span></label>
     <input type="text" class="f-input" id="f-num-order" name="order" value="" placeholder="Sin signo  #"  />
-    <label for="f-email" >Correo electr&oacute;nico<span class="requerido">*</span></label>
+    <label for="f-email" >Correo electr&oacute;nico</label>
     <input type="email" class="f-input" id="f-email" name="email" value="" placeholder="El correo registrado en el pedido"  />
+    <label for="f-total" >Total del ticket</label>
+    <input type="text" class="f-input" id="f-total" name="total" value="" inputmode="decimal" placeholder="Solo si el pedido no tiene correo"  />
     <div class="buttons-right">
     <input type="submit" class="f-submit" id="step-one-button-next" style="background:'.$configEntity['colorheader'].'; color:'.$configEntity['colorfont'].';" name="f-submit" value="Siguiente" />
     </div>
@@ -554,6 +556,7 @@ class FacturaWrapper{
         );
       }
 
+      $orderId = apply_filters('facturacom_order_id', $orderId);
       $order = CommerceHelper::getOrderById($orderId);
 
       if(gettype($order) != 'object'){
@@ -565,12 +568,15 @@ class FacturaWrapper{
     /**
     * Validate order
     *
+    * Orders without email (POS sales) are validated with the order total instead.
+    *
     * @param Object $order
     * @param String $email
     * @param String $rfc
+    * @param String $total
     * @return Array
     */
-    static function validateOrder($order, $email, $rfc){
+    static function validateOrder($order, $email, $rfc, $total = ''){
       // var_dump($order);
       //   self::changeOrderStatus('wc-invoiced', $order->id);
       // $order::update_status('wc-invoiced');
@@ -583,14 +589,6 @@ class FacturaWrapper{
         );
       }
 
-      //validate email given is set
-      if(!isset($email)){
-        return array(
-          'Error' => true,
-          'Message' => 'No se ha recibido el email del cliente.',
-        );
-      }
-
       //validate rfc given is set
       if(!isset($rfc)){
         return array(
@@ -599,13 +597,34 @@ class FacturaWrapper{
         );
       }
 
-      //validate email given is of the order given
-      // var_dump($order->billing_email);
-      if($order->billing_email != $email){
-        return array(
-          'Error' => true,
-          'Message' => 'El email ingresado no corresponde al email del pedido',
-        );
+      $orderEmail = trim((string) $order->billing_email);
+      if($orderEmail !== ''){
+        if(strcasecmp($orderEmail, trim((string) $email)) !== 0){
+          return array(
+            'Error' => true,
+            'Message' => 'El email ingresado no corresponde al email del pedido',
+          );
+        }
+      }else{
+        $candidates = self::parseAmount($total);
+        if(empty($candidates)){
+          return array(
+            'Error' => true,
+            'Message' => 'Este pedido no tiene email registrado. Ingresa el total del ticket.',
+          );
+        }
+        $matches = false;
+        foreach($candidates as $candidate){
+          if(abs($candidate - (float) $order->total) < 0.005){
+            $matches = true;
+          }
+        }
+        if(!$matches){
+          return array(
+            'Error' => true,
+            'Message' => 'El total ingresado no corresponde al total del pedido',
+          );
+        }
       }
 
       //validate invoiced status
@@ -641,29 +660,50 @@ class FacturaWrapper{
     }
 
     /**
+    * Parse an amount typed by the customer, e.g. "$1,234.50" or "1.234,50".
+    * The last "." or "," is the decimal separator, or also a thousands
+    * separator when 3 digits follow it, so both readings are returned.
+    *
+    * @param String $amount
+    * @return Array of Float, empty when the amount is not valid
+    */
+    static function parseAmount($amount){
+      $amount = str_replace(array('$', ' '), '', trim((string) $amount));
+      $readings = array();
+      if(preg_match('/^(.*)[.,](\d+)$/', $amount, $parts)){
+        $readings[] = str_replace(array('.', ','), '', $parts[1]) . '.' . $parts[2];
+        if(strlen($parts[2]) === 3){
+          $readings[] = str_replace(array('.', ','), '', $amount);
+        }
+      }else{
+        $readings[] = $amount;
+      }
+      $candidates = array();
+      foreach($readings as $reading){
+        if($reading !== '' && is_numeric($reading)){
+          $candidates[] = (float) $reading;
+        }
+      }
+      return $candidates;
+    }
+
+    /**
     * Validate invoicing day off
     *
     * @param String $completed_date
     * @return Boolean
     */
     static function validateDayOff($completed_date){
-      $order_month = date("m",strtotime($completed_date));
-      $current_month = date("m");
-      $current_day = date("d");
+      $completed_time = strtotime($completed_date);
+      $months_since_order = (current_time("Y") - date("Y", $completed_time)) * 12 + (current_time("n") - date("n", $completed_time));
+
+      if($months_since_order <= 0){
+        return true;
+      }
 
       $configEntity = self::getConfigEntity();
 
-      if($order_month != $current_month){
-        $order_day = date("d",strtotime($completed_date));
-
-        if($order_month < $current_month){
-          if($current_day > $configEntity['dayoff']){
-            return false;
-          }
-        }
-      }
-
-      return true;
+      return $months_since_order == 1 && (int) current_time("d") <= (int) $configEntity['dayoff'];
     }
 
     /**
