@@ -695,7 +695,7 @@ class FacturaWrapper{
     */
     static function validateDayOff($completed_date){
       $completed_time = strtotime($completed_date);
-      $months_since_order = (date("Y") - date("Y", $completed_time)) * 12 + (date("n") - date("n", $completed_time));
+      $months_since_order = (current_time("Y") - date("Y", $completed_time)) * 12 + (current_time("n") - date("n", $completed_time));
 
       if($months_since_order <= 0){
         return true;
@@ -703,7 +703,7 @@ class FacturaWrapper{
 
       $configEntity = self::getConfigEntity();
 
-      return $months_since_order == 1 && (int) date("d") <= (int) $configEntity['dayoff'];
+      return $months_since_order == 1 && (int) current_time("d") <= (int) $configEntity['dayoff'];
     }
 
     /**
