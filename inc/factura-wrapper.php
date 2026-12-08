@@ -606,14 +606,20 @@ class FacturaWrapper{
           );
         }
       }else{
-        $total = self::parseAmount($total);
-        if($total === null){
+        $candidates = self::parseAmount($total);
+        if(empty($candidates)){
           return array(
             'Error' => true,
             'Message' => 'Este pedido no tiene email registrado. Ingresa el total del ticket.',
           );
         }
-        if(abs($total - (float) $order->total) >= 0.005){
+        $matches = false;
+        foreach($candidates as $candidate){
+          if(abs($candidate - (float) $order->total) < 0.005){
+            $matches = true;
+          }
+        }
+        if(!$matches){
           return array(
             'Error' => true,
             'Message' => 'El total ingresado no corresponde al total del pedido',
@@ -655,23 +661,25 @@ class FacturaWrapper{
 
     /**
     * Parse an amount typed by the customer, e.g. "$1,234.50" or "1.234,50".
-    * A "." or "," followed by 1-2 trailing digits is the decimal separator;
-    * any other "." or "," is a thousands separator.
+    * The last "." or "," may be the decimal separator or a thousands
+    * separator, so both readings are returned.
     *
     * @param String $amount
-    * @return Float|null
+    * @return Array of Float, empty when the amount is not valid
     */
     static function parseAmount($amount){
       $amount = str_replace(array('$', ' '), '', trim((string) $amount));
-      if(preg_match('/^(.*)[.,](\d{1,2})$/', $amount, $parts)){
-        $amount = str_replace(array('.', ','), '', $parts[1]) . '.' . $parts[2];
-      }else{
-        $amount = str_replace(array('.', ','), '', $amount);
+      $readings = array(str_replace(array('.', ','), '', $amount));
+      if(preg_match('/^(.*)[.,](\d+)$/', $amount, $parts)){
+        $readings[] = str_replace(array('.', ','), '', $parts[1]) . '.' . $parts[2];
       }
-      if($amount === '' || !is_numeric($amount)){
-        return null;
+      $candidates = array();
+      foreach($readings as $reading){
+        if($reading !== '' && is_numeric($reading)){
+          $candidates[] = (float) $reading;
+        }
       }
-      return (float) $amount;
+      return $candidates;
     }
 
     /**
