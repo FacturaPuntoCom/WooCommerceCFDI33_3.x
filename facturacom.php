@@ -502,7 +502,7 @@ function getTaxConfig($dato){
 }
 
 function form_shortcode(){
-  echo FacturaWrapper::form_shortcode();
+  return FacturaWrapper::form_shortcode();
 }
 
 function styles_factura_enqueuer(){
