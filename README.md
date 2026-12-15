@@ -15,6 +15,10 @@ desde el panel de administración.
 de clientes.
 Reportes de historial de facturas y pedidos pendientes de facturar.
 
+## Fix 14/12/2026
+
+- El shortcode `[facturacom_form]` ahora devuelve el HTML en lugar de imprimirlo. Antes el formulario se pintaba fuera de lugar: en temas de bloques aparecía encima del menú y del título de la página, y en temas clásicos encima del texto que precede al shortcode.
+
 ## Feature 07/12/2026
 
 - Se protegen las acciones administrativas (guardar configuración, cancelar, enviar y descargar facturas): ahora requieren el permiso `manage_woocommerce` y un nonce válido.
