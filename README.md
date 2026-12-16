@@ -15,6 +15,10 @@ desde el panel de administración.
 de clientes.
 Reportes de historial de facturas y pedidos pendientes de facturar.
 
+## Fix 16/12/2026
+
+- Con la forma de pago `05 - Monedero Electrónico` ya se puede generar la factura. Antes el formulario pedía los últimos 4 dígitos de la cuenta o tarjeta, pero el campo está oculto para esa forma de pago, así que no se podía continuar.
+
 ## Fix 14/12/2026
 
 - El shortcode `[facturacom_form]` ahora devuelve el HTML en lugar de imprimirlo. Antes el formulario se pintaba fuera de lugar: en temas de bloques aparecía encima del menú y del título de la página, y en temas clásicos encima del texto que precede al shortcode.

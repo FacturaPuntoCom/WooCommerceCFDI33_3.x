@@ -708,7 +708,7 @@ function generate_invoice_callback(){
     die;
   }
 
-  if($_REQUEST["payment_m"] == 4 || $_REQUEST["payment_m"] == 5){
+  if($_REQUEST["payment_m"] == 4){
     if($_REQUEST["num_cta_m"] == ""){
       $response = array(
         'success' => false,

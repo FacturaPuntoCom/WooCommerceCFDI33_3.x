@@ -1048,7 +1048,7 @@ jQuery(document).ready( function($) {
 
     var num_cta_method  = $( "#f-num-cta" ).val();
 
-    if(selected_method == 4 || selected_method == 5){
+    if(selected_method == 4){
       if(num_cta_method == ""){
         $("#step-three .loader_content").hide();
         var inst = $('[data-remodal-id=respuesta-paso-dos]').remodal();
